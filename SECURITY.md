@@ -19,7 +19,7 @@ end is not the piano, or is a piano that has been interfered with:
   and listing rows that are not plain filenames are dropped, so a path this library hands
   back cannot escape the directory a caller joins it onto;
 - `python -m aiodisklavier` reports the shape of the piano's state and not its contents,
-  because that state includes an account email address and a passcode.
+  because that state includes an account email address and passcode information.
 
 A way to defeat any of those is a vulnerability, and so is anything that lets a hostile
 device crash, hang, exhaust or mislead a program that uses this library.

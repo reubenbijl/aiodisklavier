@@ -3,7 +3,8 @@
 Reference for building a local-control integration, compiled entirely from what the piano
 itself serves on your own network: an HTTP API for control and state (§1–§7), and an SMB
 share for getting content onto the instrument (§8). Verified against a unit running
-**5.24.00** (`PRO`, grand, region `World`).
+**5.24.00** (`PRO`, grand, region `World`). Observations from a second PRO grand are
+labelled **5.02.00** or **5.25.01**, the versions it ran before and after an update.
 
 Every claim is marked with where it came from:
 
@@ -45,7 +46,7 @@ you will extract 47 endpoints, none of them under `/api/`. The ENSPIRE Controlle
 only a launcher: it calls `getDescription.php`, `putNoteOn.php` and `setSystem.php`, then opens
 the piano's web UI in a webview. **[app]**
 
-The one trail is **`/ctrl/api_test.html`**, an 81 KB test harness the piano serves at that
+One way in is **`/ctrl/api_test.html`**, an 81 KB test harness the piano serves at that
 path. Nothing links to it, so you have to know the URL — but it is present on a stock piano, it
 exercises the open API end to end, and it is where the versioned `/api/1.0/` form appears:
 **[api-test]**
@@ -59,6 +60,12 @@ $.getJSON("../api/1.0/current_info", ...)
 It also carries a table of 78 worked example calls covering nearly every command, which is
 where much of §4 comes from. Open it in a browser against your own piano and it will drive the
 API live.
+
+Before opening the Controller itself, check `firmware.exist` in `/ctrl/master.json`.
+When it is `yes`, the startup code in `frame.js` can send
+`setIdcfunc.php?function=firmware_update` without a click. A cookie suppresses repeat
+notices. **[app]** (5.02.00) On 5.02.00 the piano displayed an update
+dialog. Cancelling it cleared the dialog and left the firmware unchanged. **[live]**
 
 ---
 
@@ -110,6 +117,16 @@ Device identity. Does not change while the piano runs, so fetch it once.
 ```
 
 `disklavier_id` is the natural unique id for an integration.
+
+### `GET /api/1.0/keyboard_info` **[live]** (5.25.01)
+
+`AllKeysVelocity` holds 88 numbers, all zero at rest. The other fields are
+`KeyNumberAverage`, `KeyVelocityAverage`, `KeyNumberLast`, `KeyVelocityLast` and
+`KeyOnTotal`. There is no timestamp or pedal field. The test chord (§5) left all 88
+entries at zero even when sampled eight times a second. How often the file changes
+during playing by hand remains open.
+
+Treat it as a snapshot — a note can come and go between reads. **[inferred]**
 
 ### `GET /api/1.0/current_info` **[live]**
 
@@ -365,11 +382,20 @@ One channel per call: `main` `headphone` `tg` `audio` `voice` `omni_in` `omni_ou
 parameters, rather than a fixed signature, which suggests a generic passthrough rather than a
 typed endpoint. **[inferred]**
 
+The 5.02.00 web app also sends `tempo=` (50–150) to `setSeq.php`, `trans=`
+(−24 to 24) and `pedal=` to `setPlayFunc.php`, `key_motion=` to `setPiano.php` and
+`midi_in_delay=` and `local=` to `setMidiIO.php`. The pedal, key motion, delay and local
+switches take `on` or `off`. See `play.js`, `service.js` and `settings.js`.
+Server-side limits were not tested. **[app]**
+
+`retMsg.php` **answers a dialog**. In `frame.js` the app sends the dialog's `key`
+and the button pressed as `return`. Leave it alone when probing. **[app]**
+
 ### Read-only helpers **[app]**
 
 `getDescription.php` · `getSysInfo.php` · `getManufacture.php` · `getKey.php` ·
 `getDate.php?cmd=` · `getContentURL.php` · `getUSBFileExists.php?check=` ·
-`getCoverArt.php?pfix=…` · `ondemand_CoverArt.php?songId=…` · `retMsg.php?key=`
+`getCoverArt.php?pfix=…` · `ondemand_CoverArt.php?songId=…`
 
 ### `putNoteOn.php` — makes a sound **[live]**
 
@@ -403,9 +429,10 @@ reported), `ab_repeat`, `repeat`, `vol.headphone`, `mute`, `re_rec`, a full `pia
 auto-off), `system` (`master_tune`, `login_passcode`, `demo`), `msgbox` (modals the piano
 pushes at its client), `apictrl`, `radio` (§4), `login`, `firmware`. **[live]**
 
-Two of those hold things a client should not pass on: `login.username` is the account's email
-address, and `system.login_passcode` is what it says. Anything that reports this file — a bug
-report, a diagnostics download — should report its shape and not its contents.
+Keep raw state out of bug reports. `master.json` can carry the account email in
+`login.username`. On 5.02.00, `settings.json` exposed the saved Wi-Fi password in
+`psk`. **[live]** Treat `system.login_passcode` as private too. On 5.02.00,
+`network-setting.js` checks it for `enable` to decide whether protection is on. **[app]**
 
 **`apictrl.update_window` stamps the library, not the state.** It is a millisecond timestamp
 on the piano's clock that moves when a reindex finishes, and nothing else seen so far moves
@@ -506,10 +533,10 @@ None of these are inferable from the interface. All were found by driving a real
     (§9) — but both September incidents came during sequences that sent `stop` and
     `load_song` a few tens of milliseconds apart, the second with nothing else going on
     minutes after a clean reboot, while the same commands a second or more apart, many times
-    that day and through a full test run afterwards, never did it. `aiodisklavier` therefore
-    leaves a second between a `stop` and a `load_song`, sends nothing to a song that is still
-    loading, and checks a seek or a `play` once rather than repeating it. Pace your own
-    commands likewise.
+    that day and through a full test run afterwards, never did it. When
+    `async_restore_playback` stops a song before loading another, it leaves a second
+    between the commands. Calling `async_stop` and `async_play_song` separately adds no
+    such delay. Leave at least a second yourself and allow for the load (§7.11).
 
     A narrower casualty of the same session: the `Connecting...` modal (§4) was once left up
     for good, blocking the piano's own interface, after a `play_radio` sent straight after a
@@ -565,6 +592,11 @@ on pysmb.
 | `PC Sharing Folder` | read-write, the one that matters |
 | `ENSPIRE Controller` | read-only, the controller's own files |
 | `IPC$` | the usual pipe; its comment is where the Samba version shows up |
+
+On 5.02.00 the **PC Sharing Folder** was listed even without a USB stick.
+Opening it then failed with `NT_STATUS_BAD_NETWORK_NAME`. With a stick in the front
+socket the same guest could read and write. The share opens the stick's `FromToPC/`
+folder, one level below its root. **[live]**
 
 Stock firmware serves these to **guests**: a session was granted for `guest` with no password,
 for a username that does not exist, and for an empty username alike, with full write access
@@ -673,8 +705,10 @@ not:
 - **`rlesson*` / `remotelive*` schemas.** Those files 404 unless the mode is running.
 - **Behaviour with a passcode set.** This piano had none. `setPasscode.php` and `setLogin.php`
   exist and are unexplored.
-- **Whether any of this holds across models, regions or firmware.** One piano, one version.
-  Reports from other units are welcome.
+- **How much carries over to other pianos.** On the second PRO grand (5.25.01),
+  `set_quiet_status` switched between acoustic and quiet both ways. **[live]**
+  The [piano report](https://github.com/reubenbijl/aiodisklavier/issues/1) covers reads.
+  The sequencer behaviour in §7.14 has not been established on that version.
 
 ## Reproducing this
 

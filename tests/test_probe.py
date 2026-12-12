@@ -29,7 +29,7 @@ from .conftest import (
 )
 
 # What a real master.json holds that must never reach a bug report. Observed on hardware:
-# the account's email address sits in ``login.username``, a passcode in ``system``.
+# the account's email address sits in ``login.username``. Keep passcode fields private too.
 SENSITIVE_MASTER = {
     **MASTER_PAYLOAD,
     "login": {"status": "yes", "username": "someone@example.com"},

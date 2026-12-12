@@ -4,8 +4,9 @@ Async Python client for the **Yamaha Disklavier ENSPIRE** local API — HTTP for
 state, SMB for getting your own music onto the instrument.
 
 Talks to the piano directly over your own network. Verified against firmware **5.24.00** on a
-Disklavier ENSPIRE PRO grand — one piano, which is the honest measure of it. If you have
-another, [your report](#reporting-from-another-piano) is the most useful thing you can send.
+Disklavier ENSPIRE PRO grand. A [second PRO grand](https://github.com/reubenbijl/aiodisklavier/issues/1)
+on **5.25.01** has also been probed. If you have another,
+[your report](#reporting-from-another-piano) is the most useful thing you can send.
 
 > Not affiliated with, endorsed by, or sponsored by Yamaha Corporation. Yamaha, Disklavier
 > and ENSPIRE are trademarks of Yamaha Corporation, used here only to identify the hardware
@@ -192,18 +193,19 @@ Things worth knowing about the share, all covered in
 The piano exposes a versioned open API at `/api/1.0/<command>` and an internal, unversioned
 set of endpoints under `/ctrl/` that its own web UI drives. This library uses the open API
 wherever possible and drops to `/ctrl/` only for what the open API cannot do: seeking, repeat
-and shuffle, the extended state block, reindexing, and the test chord.
+and shuffle, the extended state block, the song database, reindexing, and the test chord.
 
 The open API takes some finding: nothing the piano normally serves links to it, and neither
-the phone app nor the piano's own web UI calls it. The one client-side trail is
+the phone app nor the piano's own web UI calls it. One way in is
 `/ctrl/api_test.html`, a test harness Yamaha ships on the device — that is where the
 `/api/1.0/` form is visible. `/api/api.php?_com=<command>` is the same surface by another
-name, verified equivalent down to the error codes.
+name, verified equivalent down to the error codes. On 5.25.01, `keyboard_info` also reports a
+snapshot of all 88 keys. See [the API notes](docs/enspire-api.md) for what was observed.
 
 ## Security
 
-The piano's API is plaintext HTTP with no authentication (unless a passcode is set on the
-piano), and SSDP discovery answers are unauthenticated multicast — any host on the LAN can
+The piano uses plaintext HTTP. With no passcode set, neither API needs authentication.
+What a passcode protects is still open. SSDP replies are unauthenticated — any host on the LAN can
 observe or impersonate the piano. The client hardens itself against a hostile device:
 response bodies are read against a size ceiling, redirects are refused, and device-supplied
 strings are treated as data. The transport itself still has no confidentiality or
@@ -247,8 +249,8 @@ fixture, say — keeps working.
   can break them, and a fix for that is a patch release, not a breach of this policy.
 
 **What 1.0 will claim**, and no more: that the API above is stable, and that it was verified
-on an ENSPIRE PRO grand running 5.24.00. Not that it has been tried on other models, regions
-or firmware — it has not.
+on an ENSPIRE PRO grand running 5.24.00. Reports from other pianos cover individual
+features, not the whole suite.
 
 **Deprecation.** Something on its way out keeps working, and warns with
 `DeprecationWarning`, for at least one minor release before it is removed in the next major.
@@ -258,8 +260,7 @@ end of life is a minor release.
 
 ## Reporting from another piano
 
-Everything here was learned from one instrument, so what yours says is news. One command
-describes it, read-only and silent:
+One command describes your piano, read-only and silent:
 
 ```bash
 python -m aiodisklavier 192.168.1.50

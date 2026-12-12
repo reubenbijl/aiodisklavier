@@ -11,7 +11,7 @@ issue -- and made to be safe to paste:
   what type each value is. Actual values are printed only for a short list of fields whose
   whole point is their vocabulary -- a status, a mode -- because a value this library has
   never seen is exactly what the report is for. Everything else stays out: ``master.json``
-  carries the account's email address and the login passcode, ``settings.json`` the network
+  carries the account's email address and passcode information, ``settings.json`` the network
   configuration, and no song title, file name or id is printed at all.
 
 Private: run it as a module. Nothing in here is API.
@@ -73,7 +73,7 @@ _CURRENT_INFO_ENUMS: Final[Mapping[str, type[StrEnum]]] = {
 
 #: ``master.json`` fields worth their values, as dotted paths. Every one is a status or a
 #: mode. Anything not listed here is reported by type only -- this is an allow-list because
-#: the file also holds an email address and a passcode, and a deny-list would leak the
+#: the file also holds an email address and passcode information, and a deny-list would leak the
 #: first sensitive field a future firmware adds.
 _MASTER_VALUES: Final = frozenset(
     {
