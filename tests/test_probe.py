@@ -145,6 +145,35 @@ async def test_probe_never_asks_for_the_radio_channels(
     }
 
 
+@pytest.mark.parametrize(
+    ("repeat", "verdict"),
+    [
+        ("off", "known"),
+        ("playlist_shuffl", "known"),
+        ("playlist_", "NOT RECOGNISED"),
+        ("album_shuff", "NOT RECOGNISED"),
+        ("playlist_other1", "NOT RECOGNISED"),
+        ("", "absent"),
+    ],
+)
+async def test_probe_reads_repeat_like_master_state(
+    server: TestServer,
+    session: aiohttp.ClientSession,
+    fake_piano: FakePiano,
+    smb_server: FakeSMBServer,
+    repeat: str,
+    verdict: str,
+) -> None:
+    """The piano clips playlist_shuffle to 15 characters, even on repeated reads."""
+    fake_piano.master_body = dumps({**MASTER_PAYLOAD, "repeat": repeat})
+    fake_piano.command_body = ok_envelope(song_list=[], album_list=[], playlist_list=[])
+
+    report = await _probe_fake(server, session, smb_server, share=False)
+
+    assert f"repeat: str = {repeat!r}" in report
+    assert f"repeat verdict: {verdict}" in report
+
+
 async def test_probe_flags_what_this_library_does_not_recognise(
     server: TestServer,
     session: aiohttp.ClientSession,

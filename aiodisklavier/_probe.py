@@ -51,7 +51,7 @@ from .const import (
     SongGroup,
 )
 from .exceptions import DisklavierEnvelopeError, DisklavierError
-from .models import _dict_or_empty
+from .models import _dict_or_empty, _repeat_mode
 from .share import DisklavierShare, SMBBackend
 
 #: ``static_info`` fields that identify a model and firmware rather than an instrument.
@@ -118,6 +118,10 @@ def _verdict(enum: type[StrEnum], value: Any) -> str:
     """Say whether this library has a name for a value."""
     if value is None or value == "":
         return "absent"
+    # master.json clips playlist_shuffle to 15 characters. Only at that width
+    # can a prefix stand for a known mode in a report about new vocabulary.
+    if enum is RepeatMode and isinstance(value, str) and len(value) == 15:
+        return "known" if _repeat_mode(value) is not None else "NOT RECOGNISED"
     try:
         enum(value)
     except ValueError:
