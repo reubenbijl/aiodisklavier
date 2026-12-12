@@ -19,6 +19,7 @@ from aiodisklavier import client as client_module
 from aiodisklavier.client import _match_score
 
 from .conftest import (
+    MASTER_PAYLOAD,
     SONG_DB_PAYLOAD,
     FakePiano,
     dumps,
@@ -58,6 +59,63 @@ async def test_song_db_is_parsed_and_cached(
         sum(1 for r in fake_piano.requests if r.path == "/ctrl/song.json")
         == fetches + 1
     )
+
+
+async def test_refresh_forgets_a_reassigned_id(
+    piano: Disklavier, fake_piano: FakePiano
+) -> None:
+    """A cache hit on yesterday's id can describe the wrong song after a rescan."""
+    assert await piano.async_lookup_song("f", 7) is not None
+    await piano.async_refresh_library()
+    changed = json.loads(fake_piano.song_db_body)
+    changed["song"]["f7"]["song_title"] = "Replacement"
+    fake_piano.song_db_body = dumps(changed)
+
+    song = await piano.async_lookup_song("f", 7)
+    assert song is not None
+    assert song.title == "Replacement"
+
+
+async def test_refresh_waits_for_the_library_stamp(
+    piano: Disklavier, fake_piano: FakePiano
+) -> None:
+    """The HTTP reply comes before the new database, by about five seconds on 5.24."""
+    stamps = iter([MASTER_PAYLOAD["apictrl"]["update_window"], None])
+
+    def advance() -> None:
+        fake_piano.master_body = dumps(
+            {"apictrl": {"update_window": next(stamps, "1789281123522")}}
+        )
+
+    fake_piano.on_master = advance
+    await piano.async_refresh_library(wait=True)
+
+    assert [r.path for r in fake_piano.requests] == [
+        "/ctrl/master.json",
+        "/ctrl/setRefreshDB.php",
+        "/ctrl/master.json",
+        "/ctrl/master.json",
+        "/ctrl/master.json",
+    ]
+
+
+async def test_refresh_cannot_wait_without_a_stamp(
+    piano: Disklavier, fake_piano: FakePiano
+) -> None:
+    """Decline before asking for a rescan if there is no way to tell when it ends."""
+    fake_piano.master_body = dumps({**MASTER_PAYLOAD, "apictrl": {}})
+    with pytest.raises(DisklavierResponseError, match="without a library stamp"):
+        await piano.async_refresh_library(wait=True)
+    assert [r.path for r in fake_piano.requests] == ["/ctrl/master.json"]
+
+
+async def test_refresh_does_not_wait_forever(
+    piano: Disklavier, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """An unchanged stamp is no assurance that the new ids are ready."""
+    monkeypatch.setattr(client_module, "REINDEX_TIMEOUT", 0.0)
+    with pytest.raises(DisklavierResponseError, match="did not change"):
+        await piano.async_refresh_library(wait=True)
 
 
 async def test_song_db_parses_albums(piano: Disklavier) -> None:

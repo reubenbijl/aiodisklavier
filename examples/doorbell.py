@@ -23,9 +23,10 @@ One-time setup
    silently resets the piano to the first built-in song. ``DisklavierShare`` never writes
    those.
 
-2. Reindex so the piano sees the new file (``async_refresh_library`` below, or the web UI's
-   Songs -> PC Sharing -> DB Reload). The rescan reassigns song ids, which is why this
-   script resolves the notification by *title* rather than a hard-coded id.
+2. After uploading, use Songs -> PC Sharing -> DB Reload in the web UI and wait for the
+   title to appear. In Python, ``await piano.async_refresh_library(wait=True)`` waits for
+   the library stamp to change. The rescan reassigns song ids, which is why this script
+   resolves the notification by *title* each time it rings.
 
 Usage
 -----
@@ -88,8 +89,6 @@ async def ring_doorbell(
     async with aiohttp.ClientSession() as session:
         piano = Disklavier(host, session)
 
-        # Pick up any files added to the share since the last scan, then resolve the id.
-        await piano.async_refresh_library()
         song = await _find_by_title(piano, title, group)
 
         before = await piano.async_get_current_info()

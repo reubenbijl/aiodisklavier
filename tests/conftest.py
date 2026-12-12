@@ -429,6 +429,7 @@ def _no_real_time_waits(monkeypatch: pytest.MonkeyPatch) -> None:
     sets its own values over these.
     """
     for name in (
+        "REINDEX_POLL_INTERVAL",
         "NOTIFY_SETTLE",
         "NOTIFY_POLL_INTERVAL",
         "SEQUENCER_SETTLE",

@@ -53,6 +53,8 @@ from .const import (
     RADIO_CONNECT_TIMEOUT,
     RADIO_EXIT_POLL_INTERVAL,
     RADIO_EXIT_TIMEOUT,
+    REINDEX_POLL_INTERVAL,
+    REINDEX_TIMEOUT,
     RESTORE_ATTEMPTS,
     RESTORE_CHECK_DELAY,
     SEEK_TOLERANCE_MS,
@@ -649,7 +651,7 @@ class Disklavier:
             )
         )
 
-    async def async_refresh_library(self) -> None:
+    async def async_refresh_library(self, *, wait: bool = False) -> None:
         """Reindex the PC Sharing Folder after files are added or removed over SMB.
 
         Files dropped onto the share are invisible to the library until the piano rescans;
@@ -658,8 +660,41 @@ class Disklavier:
 
         The rescan reassigns song ids, so resolve a song by title (``async_get_songs``)
         after refreshing rather than reusing an id from before.
+
+        :param wait: Wait for the library stamp in ``master.json`` to change before
+            returning. By default the call returns as soon as the piano answers,
+            while a search can still cache the old songs again. Use ``wait=True``
+            before resolving a new id.
+        :raises DisklavierResponseError: Asked to wait, but the piano reports no
+            library stamp or it did not change within the polling window.
         """
+        before = None
+        if wait:
+            before = (await self.async_get_master_state()).library_updated
+            if before is None:
+                raise DisklavierResponseError(
+                    "Cannot wait for a reindex without a library stamp"
+                )
+
         await self._get(PATH_CTRL_REFRESH_DB)
+        self._song_db = None
+        if before is None:
+            return
+
+        # On the reference piano the stamp moved about five seconds after the
+        # reply, in step with song.json's update counter. A read in between can
+        # have cached the old database again, even under a now-reassigned id.
+        loop = asyncio.get_running_loop()
+        deadline = loop.time() + REINDEX_TIMEOUT
+        while loop.time() < deadline:
+            await asyncio.sleep(REINDEX_POLL_INTERVAL)
+            current = (await self.async_get_master_state()).library_updated
+            if current is not None and current != before:
+                self._song_db = None
+                return
+        raise DisklavierResponseError(
+            "The library stamp did not change after reindexing"
+        )
 
     # ------------------------------------------------------------------
     # Radio

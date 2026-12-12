@@ -55,6 +55,11 @@ JSON_RETRY_ATTEMPTS: Final = 4
 #: comfortably longer than the daemon's own 500 ms refresh.
 JSON_RETRY_DELAY: Final = 0.25
 
+#: Seconds between library stamp checks, at the web app's master.json cadence.
+REINDEX_POLL_INTERVAL: Final = 0.5
+#: How long to poll for a reindex, in seconds. A scan took about five on 5.24.00.
+REINDEX_TIMEOUT: Final = 30.0
+
 # Defaults for :meth:`aiodisklavier.Disklavier.async_notify`.
 #: How long to wait for a one-shot notification to finish before restoring anyway.
 NOTIFY_WAIT_TIMEOUT: Final = 30.0

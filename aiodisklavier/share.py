@@ -13,7 +13,7 @@ Example::
 
         await share.async_upload("doorbell.mid", "ImpromptuApp/doorbell.mid")
 
-    await piano.async_refresh_library()
+    await piano.async_refresh_library(wait=True)
 
 **On the protocol.** The firmware runs Samba 3.0.37, which predates SMB2 and speaks NT1
 only -- an SMB2 negotiate gets the socket closed without a reply. This module therefore

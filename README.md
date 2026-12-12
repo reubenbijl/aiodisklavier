@@ -135,7 +135,7 @@ async with DisklavierShare("192.168.1.50") as share:
     )
 
 if result.changed:
-    await piano.async_refresh_library()  # nothing is playable until the piano reindexes
+    await piano.async_refresh_library(wait=True)
 ```
 
 | Area | Methods |
@@ -181,7 +181,11 @@ Things worth knowing about the share, all covered in
   silently resets the piano to the first built-in song. `async_sync_directory` excludes them
   — along with `.DS_Store` and friends — by default.
 - **Nothing you upload is playable until you reindex** with `async_refresh_library`, and the
-  reindex reassigns song ids, so resolve songs by title afterwards rather than reusing an id.
+  reindex reassigns song ids. The piano answers before the scan finishes. If you need a
+  song straight away, use `await piano.async_refresh_library(wait=True)` after uploading,
+  then resolve it by title. This waits for the library stamp to change and drops the
+  cached song database. Without a stamp, or if it stays put, the wait raises
+  `DisklavierResponseError`.
 - **The share is served to guests** on stock firmware — no password, full write access. Same
   trust model as the HTTP API: the LAN is the security boundary.
 - **Transfers are serial.** One SMB session carries one request, so `DisklavierShare`
