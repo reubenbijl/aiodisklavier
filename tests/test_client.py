@@ -97,6 +97,24 @@ async def test_empty_library_returns_empty_list(
     assert await call(piano) == []
 
 
+async def test_no_playlist_means_an_empty_list_only_when_listing_playlists(
+    piano: Disklavier, fake_piano: FakePiano
+) -> None:
+    """An ENSPIRE PRO on 5.25.01 answered this way with no user playlists.
+
+    When asking for the contents of a particular playlist, the same answer could
+    mean the playlist does not exist.
+    """
+    fake_piano.command_body = dumps(
+        {"status": "error", "error_info": "no playlist", "playlist_list": []}
+    )
+    assert await piano.async_get_playlists(PlaylistGroup.PLAYLISTS) == []
+
+    with pytest.raises(DisklavierEnvelopeError) as excinfo:
+        await piano.async_get_playlist_items(1, PlaylistGroup.PLAYLISTS)
+    assert excinfo.value.error_info == "no playlist"
+
+
 async def test_null_list_in_empty_envelope_is_tolerated(
     piano: Disklavier, fake_piano: FakePiano
 ) -> None:

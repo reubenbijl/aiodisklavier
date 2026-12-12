@@ -102,10 +102,10 @@ _SONG_KEYS: Final = ("song_list", "item_list")
 #: How much to pull off the wire per read while enforcing the response-size ceiling.
 _READ_CHUNK_BYTES: Final = 64 * 1024
 
-#: ``error_info`` value the firmware uses for an empty library: HTTP 200 carrying
-#: ``{"status": "error", "error_info": "no song", "song_list": []}``. A routine browse
-#: result, not a fault, so the browse methods translate it back into the empty list.
-_EMPTY_LIBRARY_ERROR: Final = "no song"
+#: The firmware reports an empty library as an error inside HTTP 200. Only
+#: get_playlist_list has been seen to spell it "no playlist" (5.25.01).
+_EMPTY_LIBRARY: Final = ("no song",)
+_EMPTY_PLAYLIST_LIST: Final = ("no song", "no playlist")
 
 #: The daemon writes its socket payloads with a trailing ``\n\0`` terminator, and that
 #: terminator sometimes survives into the state-file responses. ``json.loads`` rejects the
@@ -312,14 +312,13 @@ class Disklavier:
         await self._get(self._command_path(command), params)
 
     async def _command_json(
-        self, command: str, *, allow_empty: bool = False, **params: Any
+        self, command: str, *, empty_errors: tuple[str, ...] = (), **params: Any
     ) -> dict[str, Any]:
         """Send an open API command and decode its JSON envelope.
 
-        :param allow_empty: Accept the firmware's empty-library envelope -- ``status:
-            error`` with ``error_info: "no song"`` -- as a normal reply. An empty library
-            is a routine browse result the firmware happens to spell as an error, and its
-            envelope still carries the (empty) list keys.
+        :param empty_errors: Values of ``error_info`` that mean an empty listing for
+            this command. The envelope still carries the empty list, so the caller
+            can read it just as it would a successful reply.
         :raises DisklavierEnvelopeError: the envelope carried any other ``status`` !=
             ``ok``. The exception's ``command`` and ``error_info`` attributes identify
             the failure without parsing the message.
@@ -329,7 +328,7 @@ class Disklavier:
         if status == "ok":
             return data
         error_info = data.get("error_info")
-        if allow_empty and error_info == _EMPTY_LIBRARY_ERROR:
+        if error_info in empty_errors:
             return data
         raise DisklavierEnvelopeError(
             f"Disklavier command {command!r} failed: "
@@ -593,14 +592,14 @@ class Disklavier:
         """
         return self._songs_from(
             await self._command_json(
-                "get_song_list", allow_empty=True, group=group.value
+                "get_song_list", empty_errors=_EMPTY_LIBRARY, group=group.value
             )
         )
 
     async def async_get_albums(self, group: SongGroup) -> list[Album]:
         """List the albums in a library."""
         data = await self._command_json(
-            "get_album_list", allow_empty=True, group=group.value
+            "get_album_list", empty_errors=_EMPTY_LIBRARY, group=group.value
         )
         return [
             Album(
@@ -617,7 +616,7 @@ class Disklavier:
         return self._songs_from(
             await self._command_json(
                 "get_song_list_in_album",
-                allow_empty=True,
+                empty_errors=_EMPTY_LIBRARY,
                 group=group.value,
                 album_id=str(album_id),
             )
@@ -626,7 +625,7 @@ class Disklavier:
     async def async_get_playlists(self, group: PlaylistGroup) -> list[Playlist]:
         """List the playlists in a library."""
         data = await self._command_json(
-            "get_playlist_list", allow_empty=True, group=group.value
+            "get_playlist_list", empty_errors=_EMPTY_PLAYLIST_LIST, group=group.value
         )
         return [
             Playlist(
@@ -643,7 +642,7 @@ class Disklavier:
         return self._songs_from(
             await self._command_json(
                 "get_item_list_in_playlist",
-                allow_empty=True,
+                empty_errors=_EMPTY_LIBRARY,
                 group=group.value,
                 playlist_id=str(playlist_id),
             )

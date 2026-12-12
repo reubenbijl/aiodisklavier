@@ -79,8 +79,9 @@ full reasoning, with provenance for every claim, is in
   piano ignores commands. The HTTP API answers normally while asleep, so reachability tells
   you nothing about power state.
 - **Empty libraries are an error, not an empty list** — HTTP 200 carrying
-  `{"status": "error", "error_info": "no song"}`. The browse methods translate that
-  envelope back into the empty list it denotes, so callers just see `[]`.
+  `{"status": "error", "error_info": "no song"}`. A piano with no user playlists can
+  answer `"no playlist"` when asked to list them. The browse methods translate these
+  replies back into the empty lists they denote, so callers just see `[]`.
 - **State reads can come back truncated** while a song is playing, because the daemon
   rewrites those files in place. Reads retry automatically. Payloads may also carry a
   trailing `\n\0`, which is stripped rather than retried.

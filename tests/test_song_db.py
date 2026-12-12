@@ -278,6 +278,18 @@ async def test_searching_the_radio_reads_the_channel_list_once(
     assert len(asked) == 1
 
 
+async def test_search_without_playlists_still_finds_songs(
+    piano: Disklavier, fake_piano: FakePiano
+) -> None:
+    """An empty playlist group used to take the song results down with it."""
+    fake_piano.command_body = dumps(
+        {"status": "error", "error_info": "no playlist", "playlist_list": []}
+    )
+
+    results = await piano.async_search("Clair")
+    assert any(result.kind is SearchKind.SONG for result in results)
+
+
 async def test_search_without_radio_still_answers(
     piano: Disklavier, fake_piano: FakePiano
 ) -> None:

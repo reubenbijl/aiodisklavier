@@ -6,6 +6,13 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- **Search works on a piano with no user playlists.** An ENSPIRE PRO grand on 5.25.01
+  answered `get_playlist_list` with `"no playlist"`. `async_get_playlists` now returns
+  `[]` for that reply. It used to raise `DisklavierEnvelopeError`, taking `async_search`
+  with it because every search lists the playlists.
+
 ## [0.3.0] — 2026-09-19
 
 The last incompatible changes before 1.0, made now because they only get more expensive, and
