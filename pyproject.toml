@@ -44,6 +44,9 @@ dependencies = [
   "pysmb>=1.2.7",
 ]
 
+[project.scripts]
+aiodisklavier = "aiodisklavier._cli:main"
+
 [project.optional-dependencies]
 # 0.24 is the first pytest-asyncio to know `asyncio_default_fixture_loop_scope`, which is set
 # below; under --strict-config an older one refuses to start. It in turn needs pytest 8.2,

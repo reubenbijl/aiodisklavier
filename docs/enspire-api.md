@@ -253,7 +253,10 @@ Two traps, both confirmed:
   **`item_list`** keyed by `item_id`, where a song group returns `song_list` keyed by
   `song_id`. Accept either.
 - **An empty library is an error, not an empty list** — HTTP 200 carrying
-  `{"status":"error","error_info":"no song","song_list":[]}`. Always check `status`.
+  `{"status":"error","error_info":"no song","song_list":[]}`. On a second ENSPIRE PRO
+  grand running **5.25.01**, with no user playlists, `get_playlist_list&group=playlists`
+  returned `{"status":"error","error_info":"no playlist","playlist_list":[]}`
+  **[live]**. Always check `status`.
 
 ### Radio
 

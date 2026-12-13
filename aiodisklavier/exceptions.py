@@ -74,8 +74,9 @@ class DisklavierEnvelopeError(DisklavierResponseError):
     garbled one, which is why it is its own class: catching this leaves a truncated or
     oversized response to surface as the fault it is.
 
-    An empty library arrives the same way (``error_info: "no song"``), but the browse
-    methods translate that envelope into an empty list rather than raising.
+    An empty library arrives the same way (``"no song"``, or ``"no playlist"`` when
+    listing playlists), but the browse methods translate that envelope into an empty
+    list rather than raising.
 
     :ivar command: The open API command whose envelope failed.
     :ivar error_info: The firmware's ``error_info`` string, when the envelope carried one.

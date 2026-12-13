@@ -17,6 +17,16 @@ another, [your report](#reporting-from-another-piano) is the most useful thing y
 pip install aiodisklavier
 ```
 
+## Command line
+
+The package includes a [command-line guide][cli] for playback, search, settings, radio and file transfers.
+Try a read-only command first. Replace `piano.local` with the piano's address.
+
+```bash
+aiodisklavier --host piano.local status
+aiodisklavier --host piano.local search "Clair de lune"
+```
+
 ## Use
 
 ```python
@@ -79,8 +89,9 @@ full reasoning, with provenance for every claim, is in
   piano ignores commands. The HTTP API answers normally while asleep, so reachability tells
   you nothing about power state.
 - **Empty libraries are an error, not an empty list** — HTTP 200 carrying
-  `{"status": "error", "error_info": "no song"}`. The browse methods translate that
-  envelope back into the empty list it denotes, so callers just see `[]`.
+  `{"status": "error", "error_info": "no song"}`. A piano with no user playlists can
+  answer `"no playlist"` when asked to list them. The browse methods translate these
+  replies back into the empty lists they denote, so callers just see `[]`.
 - **State reads can come back truncated** while a song is playing, because the daemon
   rewrites those files in place. Reads retry automatically. Payloads may also carry a
   trailing `\n\0`, which is stripped rather than retried.
@@ -135,7 +146,7 @@ async with DisklavierShare("192.168.1.50") as share:
     )
 
 if result.changed:
-    await piano.async_refresh_library()  # nothing is playable until the piano reindexes
+    await piano.async_refresh_library(wait=True)
 ```
 
 | Area | Methods |
@@ -181,7 +192,11 @@ Things worth knowing about the share, all covered in
   silently resets the piano to the first built-in song. `async_sync_directory` excludes them
   — along with `.DS_Store` and friends — by default.
 - **Nothing you upload is playable until you reindex** with `async_refresh_library`, and the
-  reindex reassigns song ids, so resolve songs by title afterwards rather than reusing an id.
+  reindex reassigns song ids. The piano answers before the scan finishes. If you need a
+  song straight away, use `await piano.async_refresh_library(wait=True)` after uploading,
+  then resolve it by title. This waits for the library stamp to change and drops the
+  cached song database. Without a stamp, or if it stays put, the wait raises
+  `DisklavierResponseError`.
 - **The share is served to guests** on stock firmware — no password, full write access. Same
   trust model as the HTTP API: the LAN is the security boundary.
 - **Transfers are serial.** One SMB session carries one request, so `DisklavierShare`
@@ -231,6 +246,8 @@ keyword-only and new fields arrive with defaults, so code that constructs one �
 fixture, say — keeps working.
 
 **What is not.**
+
+- *The console interface.* Commands and their text and JSON output may change before 1.0.
 
 - *Submodule paths.* `aiodisklavier.client`, `.const`, `.models`, `.share` and `.exceptions`
   are an arrangement of files, and may be rearranged. Import from the top level. Anything
@@ -309,3 +326,5 @@ as shipped. The protocol was derived by observing traffic, not by decompiling an
 
 Yamaha, Disklavier and ENSPIRE are trademarks of Yamaha Corporation. This project is not
 affiliated with, endorsed by, or sponsored by Yamaha Corporation.
+
+[cli]: docs/cli.md
