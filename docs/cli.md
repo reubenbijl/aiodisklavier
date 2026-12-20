@@ -56,6 +56,7 @@ library refresh
 - `probe` produces the same redacted report as `python -m aiodisklavier HOST`.
 - `search` ranks songs and playlists without playing them. It returns up to 20 results by default.
 - `library lookup` uses the database prefix and numeric ID, such as `d 1` for `d1`.
+  The `audio_path` and `midi_path` fields identify its files when available.
 - `library dump` includes private titles and paths. Keep it out of bug reports.
 - `library refresh` reindexes the PC Sharing Folder and waits for the library timestamp to change.
   Reindexing can reassign IDs. Repeat your search after it finishes.
@@ -102,6 +103,37 @@ repeat [MODE]
 - Omit a setting's argument to read it. Volume steps are ten units.
 - `power off` requests standby. Wait for `power` to report `on` after waking.
 - Headphone mode is read-only. See `repeat --help` for repeat and shuffle modes.
+
+## Play a YouTube recording
+
+Install the extra from a checkout with `python -m pip install '.[youtube]'`.
+For a release containing this command, use `python -m pip install 'aiodisklavier[youtube]'`.
+The base package includes the launcher. The extra supplies yt-dlp and its YouTube support.
+Install FFmpeg with `ffprobe` and a [supported JavaScript runtime][runtime] such as Deno or Node.js on your computer.
+
+Connect a USB stick to the piano and check its volume. Use a video URL or search terms.
+
+```bash
+aiodisklavier-youtube --host piano.local 'https://youtu.be/BNMKGYiJpvg'
+aiodisklavier-youtube --host piano.local "Nina Simone Feeling Good"
+```
+
+The computer downloads one video's audio or the first YouTube search result.
+It ignores playlist context and skips live streams.
+Check the selected filename and size before confirming the upload and playback.
+Use `DISKLAVIER_HOST` instead of `--host` if you prefer. Scripts require `--yes`.
+
+- The player prefers [ENSPIRE audio formats][formats] and keeps compatible MP3 and WAV files unchanged.
+  FFmpeg converts other audio to 44.1 kHz, 16-bit stereo PCM WAV, about 10.6 MB per minute.
+  Mono audio goes to both channels. The command applies no gain or normalization and leaves the piano volume alone.
+- The recording stays in the `YouTube` subfolder of the PC Sharing Folder.
+  Filenames include the video ID and a short checksum. A changed recording gets a separate file.
+  The player reuses an existing file only if the bytes match.
+- A new upload triggers a library refresh, which can reassign song IDs.
+  The player checks for one audio-only entry without a MIDI part.
+  If the piano cannot identify the uploaded file as audio alone, playback is cancelled.
+- Playback replaces the current selection and stops after one track.
+  The command exits when the piano confirms playback. Use `aiodisklavier --host piano.local stop` to stop early.
 
 ## Radio and notifications
 
@@ -186,3 +218,5 @@ Exit codes are 0 for success, 1 for refusal or operational failure, 2 for usage 
 The diagnostic probe records individual failures in its report.
 
 [sequencer precautions]: ../CONTRIBUTING.md#the-sequencer-can-wedge
+[formats]: https://faq.yamaha.com/uk/s/article/000029142?language=en_US
+[runtime]: https://github.com/yt-dlp/yt-dlp/wiki/EJS

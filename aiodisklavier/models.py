@@ -399,6 +399,9 @@ class LibrarySong:
     genre: str | None
     composer: str | None
     performer: str | None
+    #: Paths from the song database. An empty path means no track of that type.
+    audio_path: str | None = None
+    midi_path: str | None = None
 
     @classmethod
     def from_json(cls, row: dict[str, Any]) -> LibrarySong | None:
@@ -419,6 +422,8 @@ class LibrarySong:
             genre=_str_or_none(row.get("genre")),
             composer=_str_or_none(row.get("composer")),
             performer=_str_or_none(row.get("performer")),
+            audio_path=row.get("audio_path"),
+            midi_path=row.get("midi_path"),
         )
 
     @property

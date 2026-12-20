@@ -72,7 +72,8 @@ class GuardedPiano(Disklavier):
         address = f"{self.host.casefold()}:{self._port}"
         return directory / hashlib.sha256(address.encode()).hexdigest()
 
-    async def _ready(self) -> CurrentInfo:
+    async def ready(self) -> CurrentInfo:
+        """Wait for a healthy sequencer before changing the piano or its files."""
         for _ in range(_LOAD_POLLS):
             info = await self.async_get_current_info()
             if info.playback_status != PlaybackStatus.LOAD:
@@ -135,7 +136,7 @@ class GuardedPiano(Disklavier):
             # a notification to finish. A second CLI can still stop the music.
             elapsed = max(0.0, time.time() - stamp.st_mtime)
             await asyncio.sleep(max(0.0, LOAD_SETTLE - elapsed))
-            info = await self._ready()
+            info = await self.ready()
             # A second shell may have stopped a notification. Only undo our
             # temporary volume if this cannot raise the volume of new music
             # or overwrite a level chosen since the interruption.
@@ -156,11 +157,12 @@ class GuardedPiano(Disklavier):
                 clock.touch()
                 self._last_write = clock.stat().st_mtime_ns
 
-    async def finish(self) -> None:
+    async def finish(self) -> CurrentInfo:
         """Surface a swallowed failure and let the last selection settle."""
         if self._failure:
             raise self._failure
         await asyncio.sleep(LOAD_SETTLE)
-        info = await self._ready()
+        info = await self.ready()
         if self._expect_radio is not None and info.is_radio != self._expect_radio:
             raise DisklavierError("The piano did not confirm the requested radio mode.")
+        return info

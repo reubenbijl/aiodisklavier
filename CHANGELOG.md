@@ -8,6 +8,10 @@ All notable changes to this project are documented here. The format follows
 
 ### Added
 
+- The optional `aiodisklavier[youtube]` extra enables `aiodisklavier-youtube` for video URLs and searches.
+  It plays one recording without changing the audio level or piano volume.
+- `LibrarySong` exposes the audio and MIDI paths used to distinguish standalone audio from paired recordings.
+  Both paths appear in `library lookup` and `library dump`.
 - The `aiodisklavier` command controls playback, settings, radio and notifications.
   It also searches music and previews file transfers. See the [command-line guide][cli].
 

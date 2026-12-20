@@ -27,6 +27,13 @@ aiodisklavier --host piano.local status
 aiodisklavier --host piano.local search "Clair de lune"
 ```
 
+The [YouTube player][youtube] plays one video or the first result for a search.
+Install `aiodisklavier[youtube]` and connect a USB stick to the piano.
+
+```bash
+aiodisklavier-youtube --host piano.local "Nina Simone Feeling Good"
+```
+
 ## Use
 
 ```python
@@ -328,3 +335,4 @@ Yamaha, Disklavier and ENSPIRE are trademarks of Yamaha Corporation. This projec
 affiliated with, endorsed by, or sponsored by Yamaha Corporation.
 
 [cli]: docs/cli.md
+[youtube]: docs/cli.md#play-a-youtube-recording

@@ -298,10 +298,9 @@ class GenreSelect(StrEnum):
 class SongFormat(StrEnum):
     """A song's media format, as the song database's own vocabulary spells it.
 
-    These are the values ``/ctrl/song.json`` reports per song, and exactly what the
-    controller's own UI switches its format badges on. ``SMF,WAV`` and ``WAV`` never
-    appeared in the reference library, but the controller handles them, so they are
-    carried here too.
+    The controller has format badges for SMFSOLO, SMFXG, SMF with audio and WAV.
+    A PRO grand on 5.25.01 reported a standalone WAV on 2026-12-20.
+    MP3 is a supported file type. Its standalone database label is inferred.
     """
 
     SMF = "SMF"
@@ -310,6 +309,7 @@ class SongFormat(StrEnum):
     SMF_WAV = "SMF,WAV"
     SMF_MP3 = "SMF,MP3"
     WAV = "WAV"
+    MP3 = "MP3"
 
     @property
     def has_audio(self) -> bool:
@@ -326,7 +326,13 @@ class SongFormat(StrEnum):
 
 
 _AUDIO_FORMATS: Final[frozenset[SongFormat]] = frozenset(
-    {SongFormat.SMF_XG, SongFormat.SMF_WAV, SongFormat.SMF_MP3, SongFormat.WAV}
+    {
+        SongFormat.SMF_XG,
+        SongFormat.SMF_WAV,
+        SongFormat.SMF_MP3,
+        SongFormat.WAV,
+        SongFormat.MP3,
+    }
 )
 
 
