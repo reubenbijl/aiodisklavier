@@ -44,7 +44,12 @@ dependencies = [
   "pysmb>=1.2.7",
 ]
 
+[project.scripts]
+aiodisklavier = "aiodisklavier._cli:main"
+aiodisklavier-youtube = "aiodisklavier._youtube:main"
+
 [project.optional-dependencies]
+youtube = ["yt-dlp[default]>=2025.11.12"]
 # 0.24 is the first pytest-asyncio to know `asyncio_default_fixture_loop_scope`, which is set
 # below; under --strict-config an older one refuses to start. It in turn needs pytest 8.2,
 # so that is the floor stated here rather than one no resolver would ever pick. CI's floor
