@@ -435,6 +435,12 @@ the master clock — the same reason a stopped audio song reports `seq.tempo` as
 MIDI song reports its scaling percentage. Album rows carry `coverart_path` under the HTTP
 root. **[live]**
 
+On 2026-12-20, a PRO grand running **5.25.01** indexed and played a standalone
+44.1 kHz, 16-bit stereo WAV from the PC Sharing Folder. In `song.json`, the row
+reported `format` as `WAV`. Its `audio_path` began with `FromToPC/` and its
+`midi_path` was an empty string. **[live]** The corresponding `MP3` label for
+standalone audio remains unverified. **[inferred]**
+
 Album rows also carry `album_id`, `album_title` and `album_path`, and the ids are the ones
 `get_album_list` reports. The titles agree where they are the user's own — a PC Sharing
 Folder album is titled by its path on the share in both, and its `album_path` is that path
